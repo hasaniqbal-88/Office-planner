@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>Office attendance tracker</title>
+<meta name="claude:search" content="A monthly office attendance tracker for hybrid working. Tap each weekday to mark it In, Out or OOO, and see how many office days you still need to hit your required percentage. UK bank holidays for England and Wales are excluded automatically. Similar to a hybrid working or return-to-office day counter.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{
+  box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+  --bg:#f3f5f2;--surface:#fff;--ink:#17201b;--muted:#5d6b63;--line:#dde3de;
+  --in:#1f7a4d;--in-bg:#d9f0e3;--out:#b4572a;--out-bg:#f8e3d6;--ooo:#5b4bb0;--ooo-bg:#e6e2f7;--bh:#8a6d1a;--bh-bg:#f4ecd0;--accent:#1f7a4d;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  color-scheme:dark;--bg:#0f1512;--surface:#18211c;--ink:#e8efe9;--muted:#93a399;--line:#2a372f;
+  --in:#5fd495;--in-bg:#17402b;--out:#f0a073;--out-bg:#4a2a18;--ooo:#b3a7f5;--ooo-bg:#2c2652;--bh:#e2c668;--bh-bg:#3e3511;--accent:#5fd495;}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0f1512;--surface:#18211c;--ink:#e8efe9;--muted:#93a399;--line:#2a372f;
+  --in:#5fd495;--in-bg:#17402b;--out:#f0a073;--out-bg:#4a2a18;--ooo:#b3a7f5;--ooo-bg:#2c2652;--bh:#e2c668;--bh-bg:#3e3511;--accent:#5fd495;}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:520px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:22px;margin:0 0 2px;letter-spacing:-.01em}
+.sub{color:var(--muted);font-size:14px;margin:0 0 18px}
+.bar{display:flex;align-items:center;gap:8px;margin-bottom:14px}
+.bar h2{flex:1;text-align:center;font-size:18px;margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+.nav{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--surface);font-size:18px}
+.hero{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:18px;margin-bottom:14px}
+.big{display:flex;align-items:baseline;gap:8px}
+.big b{font-size:44px;line-height:1;letter-spacing:-.02em}
+.big span{color:var(--muted)}
+.track{height:10px;border-radius:99px;background:var(--line);margin:14px 0 8px;position:relative;overflow:hidden}
+.pfill{position:absolute;inset:0 auto 0 0;background:var(--accent);opacity:.3;border-radius:99px;transition:width .25s}
+.fill{position:relative;height:100%;background:var(--accent);border-radius:99px;transition:width .25s}
+.msg{margin:6px 0 0;font-size:15px}
+.msg.ok{color:var(--in);font-weight:600}.msg.bad{color:var(--out);font-weight:600}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+.stat{border:1px solid var(--line);border-radius:12px;padding:10px}
+.stat b{display:block;font-size:22px}.stat span{font-size:12px;color:var(--muted)}
+.cal{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:12px}
+.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.dow{text-align:center;font-size:12px;color:var(--muted);padding:4px 0 6px}
+.day{min-height:62px;border-radius:12px;border:1px solid var(--line);background:transparent;padding:6px 4px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:4px}
+.day .n{font-size:15px;font-weight:600}
+.day .t{font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;color:var(--muted)}
+.day.in{background:var(--in-bg);border-color:var(--in)}.day.in .t{color:var(--in)}
+.day.out{background:var(--out-bg);border-color:var(--out)}.day.out .t{color:var(--out)}
+.day.plan{border:2px dashed var(--in)}.day.plan .t{color:var(--in)}
+.day.stale{border-color:var(--out)}.day.stale .t{color:var(--out)}
+.day.ooo{background:var(--ooo-bg);border-color:var(--ooo)}.day.ooo .t{color:var(--ooo)}
+.day.bh{background:var(--bh-bg);border-color:var(--bh);cursor:default}.day.bh .t{color:var(--bh)}
+.day.today .n{text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:2px}
+.day.empty{visibility:hidden}
+.day:focus-visible,.nav:focus-visible,.tool:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px}
+.tool{padding:10px 14px;border-radius:10px;border:1px solid var(--line);background:var(--surface);font-size:14px}
+select{font:inherit;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
+label.chk{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--muted)}
+.legend{display:flex;flex-wrap:wrap;gap:10px;font-size:12px;color:var(--muted);margin:12px 2px 0}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.note{font-size:12px;color:var(--muted);margin-top:16px}
+textarea{width:100%;font:12px ui-monospace,monospace;padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
+summary{cursor:pointer;font-size:14px;color:var(--muted);margin-top:16px}
+</style>
+</head>
+<body>
+<main>
+  <h1>Office attendance tracker</h1>
+  <p class="sub">Tap a weekday to cycle: blank, In, Plan, WFH, OOO. Plan is a day you intend to go in and only counts as done once you mark it In. OOO days and bank holidays don’t count as working days.</p>
+
+  <div class="bar">
+    <button class="nav" id="prev" aria-label="Previous month">‹</button>
+    <h2 id="title"></h2>
+    <button class="nav" id="next" aria-label="Next month">›</button>
+  </div>
+
+  <section class="hero" aria-live="polite">
+    <div class="big"><b id="done">0</b><span id="of"></span></div>
+    <div class="track"><div class="pfill" id="pfill"></div><div class="fill" id="fill"></div></div>
+    <p class="msg" id="msg"></p>
+    <p class="note" id="stale" style="margin:6px 0 0"></p>
+    <div class="stats">
+      <div class="stat"><b id="work">0</b><span>Working days</span></div>
+      <div class="stat"><b id="req">0</b><span>Days required</span></div>
+      <div class="stat"><b id="left">0</b><span>Days still open</span></div>
+    </div>
+  </section>
+
+  <section class="cal">
+    <div class="grid" id="grid"></div>
+    <div class="legend">
+      <span><i style="background:var(--in)"></i>In</span>
+      <span><i style="background:var(--in);opacity:.4"></i>Plan</span>
+      <span><i style="background:var(--out)"></i>WFH</span>
+      <span><i style="background:var(--ooo)"></i>OOO</span>
+      <span><i style="background:var(--bh)"></i>Bank holiday</span>
+    </div>
+  </section>
+
+  <div class="tools">
+    <select id="pct" aria-label="Required office percentage">
+      <option value="0.4">40% required</option><option value="0.5" selected>50% required</option>
+      <option value="0.6">60% required</option><option value="0.8">80% required</option>
+    </select>
+    <label class="chk"><input type="checkbox" id="bh" checked> Exclude UK bank holidays</label>
+    <button class="tool" id="today">Today</button>
+    <button class="tool" id="reset">Clear month</button>
+  </div>
+  <details><summary>Backup and restore</summary>
+    <p class="note">Create a backup, then keep the text somewhere safe. To restore on another device, paste it below and tap Restore. Restoring replaces everything currently saved.</p>
+    <textarea id="bk" rows="4" aria-label="Backup text"></textarea>
+    <div class="tools"><button class="tool" id="bkMake">Create backup</button><button class="tool" id="bkRestore">Restore</button></div>
+    <p class="note" id="bkMsg"></p>
+  </details>
+  <p class="note">Bank holidays are for England and Wales. Your entries are saved in this browser only, so each colleague keeps their own tracker.</p>
+</main>
+
+<script>
+const pad=n=>String(n).padStart(2,"0");
+const iso=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const STATES=["","in","plan","out","ooo"],LABEL={"":"Tap",in:"In",plan:"Plan",out:"WFH",ooo:"OOO"};
+let store={data:{},pct:0.5,bh:true};
+try{const s=JSON.parse(localStorage.getItem("office-tracker-v1"));if(s&&s.data)store=Object.assign(store,s)}catch(e){}
+const save=()=>{try{localStorage.setItem("office-tracker-v1",JSON.stringify(store))}catch(e){}};
+
+function easter(y){const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),
+ h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),
+ mo=Math.floor((h+l-7*m+114)/31),da=((h+l-7*m+114)%31)+1;return new Date(y,mo-1,da)}
+const addD=(d,n)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n);
+function nthMon(y,m,last){if(last){let d=new Date(y,m+1,0);while(d.getDay()!==1)d=addD(d,-1);return d}
+ let d=new Date(y,m,1);while(d.getDay()!==1)d=addD(d,1);return d}
+const cache={};
+function holidays(y){if(cache[y])return cache[y];const h={},add=(d,n)=>h[iso(d)]=n,e=easter(y);
+ let ny=new Date(y,0,1);if(ny.getDay()===6)ny=addD(ny,2);else if(ny.getDay()===0)ny=addD(ny,1);add(ny,"New Year");
+ add(addD(e,-2),"Good Friday");add(addD(e,1),"Easter Monday");
+ add(nthMon(y,4,false),"Early May");add(nthMon(y,4,true),"Spring");add(nthMon(y,7,true),"Summer");
+ const w=new Date(y,11,25).getDay();
+ if(w===6){add(new Date(y,11,27),"Christmas");add(new Date(y,11,28),"Boxing Day")}
+ else if(w===0){add(new Date(y,11,27),"Christmas");add(new Date(y,11,26),"Boxing Day")}
+ else if(w===5){add(new Date(y,11,25),"Christmas");add(new Date(y,11,28),"Boxing Day")}
+ else{add(new Date(y,11,25),"Christmas");add(new Date(y,11,26),"Boxing Day")}
+ return cache[y]=h}
+
+let cur=new Date();cur=new Date(cur.getFullYear(),cur.getMonth(),1);
+const $=id=>document.getElementById(id);
+
+function render(){
+ const y=cur.getFullYear(),m=cur.getMonth(),last=new Date(y,m+1,0).getDate(),todayIso=iso(new Date()),hol=holidays(y);
+ $("title").textContent=cur.toLocaleDateString("en-GB",{month:"long",year:"numeric"});
+ $("pct").value=String(store.pct);$("bh").checked=store.bh;
+ let h="";["Mon","Tue","Wed","Thu","Fri"].forEach(d=>h+=`<div class="dow">${d}</div>`);
+ const first=new Date(y,m,1).getDay();let lead=first===0||first===6?0:first-1;
+ for(let i=0;i<lead;i++)h+='<div class="day empty"></div>';
+ let work=0,done=0,open=0,planned=0,stale=0;
+ for(let d=1;d<=last;d++){
+  const dt=new Date(y,m,d),wd=dt.getDay();if(wd===0||wd===6)continue;
+  const k=iso(dt),isBh=store.bh&&hol[k],st=store.data[k]||"",past=k<todayIso;
+  let cls="day",tag=LABEL[st],dis="";
+  if(isBh){cls+=" bh";tag="Holiday";dis="disabled"}
+  else{if(st)cls+=" "+st;if(st==="plan"&&past){cls+=" stale";tag="Went?"}
+   if(st!=="ooo"){work++;if(st==="in")done++;if(st==="plan"){if(past)stale++;else planned++}if(!st&&k>=todayIso)open++}}
+  if(k===todayIso)cls+=" today";
+  h+=`<button class="${cls}" data-k="${k}" ${dis} aria-label="${dt.toDateString()}: ${isBh?hol[k]:tag}"><span class="n">${d}</span><span class="t">${isBh?hol[k].split(" ")[0]:tag}</span></button>`;
+ }
+ $("grid").innerHTML=h;
+ const req=Math.ceil(work*store.pct-1e-9),need=Math.max(0,req-done-planned),pc=work?Math.round(done/work*100):0;
+ $("done").textContent=done;$("of").textContent=`of ${req} needed`+(planned?` · ${planned} planned`:"");
+ $("fill").style.width=Math.min(100,req?done/req*100:100)+"%";$("pfill").style.width=Math.min(100,req?(done+planned)/req*100:100)+"%";
+ $("work").textContent=work;$("req").textContent=req;$("left").textContent=open;
+ const msg=$("msg");msg.className="msg";$("stale").textContent=stale?`${stale} past planned day${stale>1?"s":""} to confirm. Tap to mark In, and tap again for WFH or OOO. Unconfirmed days aren’t counted.`:"";
+ if(done>=req){msg.textContent=`Target met: ${done} of ${work} working days (${pc}%).`;msg.classList.add("ok")}
+ else if(need===0){msg.textContent=`On track: ${done} done plus ${planned} planned meets the target.`;msg.classList.add("ok")}
+ else if(need>open){msg.textContent=`Short by ${need-open}: you need ${need} more but only ${open} open days remain.`;msg.classList.add("bad")}
+ else msg.textContent=`You need ${need} more office day${need>1?"s":""}. ${open} open day${open>1?"s":""} left to choose from.`;
+}
+$("grid").addEventListener("click",e=>{const b=e.target.closest("[data-k]");if(!b||b.disabled)return;
+ const k=b.dataset.k,cyc=k<iso(new Date())?["","in","out","ooo"]:STATES,i=cyc.indexOf(store.data[k]||""),n=i<0?"in":cyc[(i+1)%cyc.length];
+ if(n)store.data[k]=n;else delete store.data[k];save();render()});
+$("prev").onclick=()=>{cur=new Date(cur.getFullYear(),cur.getMonth()-1,1);render()};
+$("next").onclick=()=>{cur=new Date(cur.getFullYear(),cur.getMonth()+1,1);render()};
+$("today").onclick=()=>{const n=new Date();cur=new Date(n.getFullYear(),n.getMonth(),1);render()};
+$("bkMake").onclick=()=>{const t=$("bk"),m=$("bkMsg");t.value=JSON.stringify(store);t.focus();t.select();m.textContent="Select the text above and copy it.";try{navigator.clipboard.writeText(t.value).then(()=>m.textContent="Copied. Paste it somewhere safe.",()=>{})}catch(e){}};
+$("bkRestore").onclick=()=>{try{const s=JSON.parse($("bk").value);if(!s||typeof s.data!=="object")throw 0;store=Object.assign({data:{},pct:0.5,bh:true},s);save();render();$("bkMsg").textContent="Restored."}catch(e){$("bkMsg").textContent="That isn’t a valid backup. Paste the full text and try again."}};
+$("pct").onchange=e=>{store.pct=parseFloat(e.target.value);save();render()};
+$("bh").onchange=e=>{store.bh=e.target.checked;save();render()};
+$("reset").onclick=()=>{if(!$("reset").dataset.sure){$("reset").dataset.sure=1;$("reset").textContent="Tap again to clear";
+ setTimeout(()=>{delete $("reset").dataset.sure;$("reset").textContent="Clear month"},3000);return}
+ const p=cur.getFullYear()+"-"+pad(cur.getMonth()+1);Object.keys(store.data).forEach(k=>{if(k.startsWith(p))delete store.data[k]});
+ delete $("reset").dataset.sure;$("reset").textContent="Clear month";save();render()};
+render();
+</script>
+</body>
+</html>
