@@ -30,6 +30,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .big{display:flex;align-items:baseline;gap:8px}
 .big b{font-size:44px;line-height:1;letter-spacing:-.02em}
 .big span{color:var(--muted)}
+.pctline{margin-top:8px;font-size:15px;font-weight:600}
 .track{height:10px;border-radius:99px;background:var(--line);margin:14px 0 8px;position:relative;overflow:hidden}
 .pfill{position:absolute;inset:0 auto 0 0;background:var(--accent);opacity:.3;border-radius:99px;transition:width .25s}
 .fill{position:relative;height:100%;background:var(--accent);border-radius:99px;transition:width .25s}
@@ -77,6 +78,7 @@ summary{cursor:pointer;font-size:14px;color:var(--muted);margin-top:16px}
 
   <section class="hero" aria-live="polite">
     <div class="big"><b id="done">0</b><span id="of"></span></div>
+    <div class="pctline" id="pctline"></div>
     <div class="track"><div class="pfill" id="pfill"></div><div class="fill" id="fill"></div></div>
     <p class="msg" id="msg"></p>
     <p class="note" id="stale" style="margin:6px 0 0"></p>
@@ -168,6 +170,7 @@ function render(){
  $("done").textContent=done;$("of").textContent=`of ${req} needed`+(planned?` · ${planned} planned`:"");
  $("fill").style.width=Math.min(100,req?done/req*100:100)+"%";$("pfill").style.width=Math.min(100,req?(done+planned)/req*100:100)+"%";
  $("work").textContent=work;$("req").textContent=req;$("left").textContent=open;
+ $("pctline").textContent=`${pc}% of working days (${done}/${work}) · target ${Math.round(store.pct*100)}%`+(planned&&work?` · ${Math.round((done+planned)/work*100)}% with planned`:"");
  const msg=$("msg");msg.className="msg";$("stale").textContent=stale?`${stale} past planned day${stale>1?"s":""} to confirm. Tap to mark In, and tap again for WFH or OOO. Unconfirmed days aren’t counted.`:"";
  if(done>=req){msg.textContent=`Target met: ${done} of ${work} working days (${pc}%).`;msg.classList.add("ok")}
  else if(need===0){msg.textContent=`On track: ${done} done plus ${planned} planned meets the target.`;msg.classList.add("ok")}
